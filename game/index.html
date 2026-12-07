@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Golden Boot — Harbor League Final</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0b1d2a;
+    color: #f4f7f5;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  #topbar {
+    width: 1280px;
+    max-width: 100vw;
+    height: 58px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 0 18px;
+    background: linear-gradient(90deg, #0e2c3f, #123c52 55%, #0e2c3f);
+    border-bottom: 3px solid #f2b234;
+  }
+  #scorebug {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 21px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .teamtag { padding: 3px 10px; border-radius: 6px; font-size: 16px; }
+  #tag-home { background: #0e7c86; }
+  #tag-away { background: #e4572e; }
+  #score { font-size: 26px; min-width: 74px; text-align: center; }
+  #clockwrap { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+  #clock { font-size: 24px; font-weight: 800; color: #ffd75e; font-variant-numeric: tabular-nums; }
+  #half { font-size: 13px; color: #bcd6e2; text-transform: uppercase; letter-spacing: 0.12em; }
+  #meters { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+  .meter { display: flex; align-items: center; gap: 7px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: #bcd6e2; }
+  .bar { width: 130px; height: 11px; background: #071521; border: 1px solid #2c556e; border-radius: 6px; overflow: hidden; }
+  .bar > div { height: 100%; width: 100%; transition: width 80ms linear; }
+  #stamina-fill { background: linear-gradient(90deg, #37d67a, #a8e063); }
+  #power-fill { background: linear-gradient(90deg, #ffd75e, #e4572e); width: 0%; }
+  #stage { position: relative; width: 1280px; max-width: 100vw; }
+  canvas { display: block; width: 1280px; max-width: 100vw; height: auto; background: #2e7d32; }
+  #ticker {
+    width: 1280px;
+    max-width: 100vw;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 18px;
+    background: #081826;
+    border-top: 2px solid #1d4359;
+    font-size: 16px;
+  }
+  #ticker-label {
+    background: #f2b234;
+    color: #14202b;
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    padding: 3px 9px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  #commentary { color: #e8f2f7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #hint { margin-left: auto; color: #7fa3b5; font-size: 13px; white-space: nowrap; }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: rgba(5, 20, 30, 0.72);
+    text-align: center;
+    padding: 30px;
+    z-index: 5;
+  }
+  .overlay[hidden] { display: none; }
+  .overlay h1 {
+    font-size: 58px;
+    letter-spacing: 0.02em;
+    color: #ffd75e;
+    text-shadow: 0 4px 0 #7a4d00, 0 8px 24px rgba(0,0,0,0.55);
+  }
+  .overlay h2 { font-size: 34px; color: #ffffff; }
+  .overlay p { font-size: 17px; color: #d7e8f0; max-width: 760px; line-height: 1.45; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  button {
+    font: inherit;
+    font-weight: 700;
+    font-size: 16px;
+    color: #eaf4f9;
+    background: #17435e;
+    border: 2px solid #2c6a8c;
+    border-radius: 10px;
+    padding: 10px 20px;
+    cursor: pointer;
+  }
+  button:hover { background: #1e5576; }
+  button.selected { background: #f2b234; border-color: #ffd75e; color: #14202b; }
+  button.primary {
+    background: linear-gradient(180deg, #ffd75e, #f2b234);
+    border-color: #ffe9a8;
+    color: #14202b;
+    font-size: 21px;
+    padding: 13px 42px;
+    border-radius: 12px;
+    box-shadow: 0 6px 0 #9c6d12, 0 12px 26px rgba(0,0,0,0.45);
+  }
+  button.primary:active { transform: translateY(3px); box-shadow: 0 3px 0 #9c6d12; }
+  .controls {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 5px 18px;
+    font-size: 15px;
+    color: #c9dde8;
+    text-align: left;
+    background: rgba(8, 28, 41, 0.75);
+    border: 1px solid #2c556e;
+    border-radius: 12px;
+    padding: 14px 22px;
+  }
+  .controls b { color: #ffd75e; font-weight: 700; text-align: right; }
+  #final-score { font-size: 44px; font-weight: 800; letter-spacing: 0.03em; }
+  #banner {
+    position: absolute;
+    left: 0; right: 0; top: 300px;
+    text-align: center;
+    font-size: 84px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    color: #ffffff;
+    text-shadow: 0 5px 0 rgba(0,0,0,0.35), 0 10px 34px rgba(0,0,0,0.6);
+    pointer-events: none;
+    z-index: 4;
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
+  #banner.show { opacity: 1; }
+  #banner small { display: block; font-size: 26px; letter-spacing: 0.18em; color: #ffd75e; }
+</style>
+</head>
+<body>
+  <div id="topbar">
+    <div id="scorebug">
+      <span class="teamtag" id="tag-home">HARBOR</span>
+      <span id="score">0 – 0</span>
+      <span class="teamtag" id="tag-away">EMBER</span>
+    </div>
+    <div id="clockwrap"><span id="clock">00:00</span><span id="half">1st half</span></div>
+    <div id="meters">
+      <div class="meter">Stamina<div class="bar"><div id="stamina-fill"></div></div></div>
+      <div class="meter">Shot<div class="bar"><div id="power-fill"></div></div></div>
+    </div>
+  </div>
+
+  <div id="stage">
+    <canvas id="pitch" width="1280" height="800"></canvas>
+    <div id="banner"></div>
+
+    <div class="overlay" id="menu">
+      <h1>GOLDEN BOOT</h1>
+      <h2>Harbor League Final — Harbor Rovers vs Ember Athletic</h2>
+      <p>One match, one trophy. Shape the move with passes, press as a team,
+         mind your stamina, and pick your corner when the chance comes.
+         You play in teal and attack the right-hand goal in the first half.</p>
+      <div class="row" id="difficulty-row">
+        <button data-difficulty="casual">Casual</button>
+        <button data-difficulty="pro" class="selected">Pro</button>
+        <button data-difficulty="legend">Legend</button>
+      </div>
+      <div class="row" id="length-row">
+        <button data-length="90">1 minute</button>
+        <button data-length="180" class="selected">2 minutes</button>
+        <button data-length="270">3 minutes</button>
+      </div>
+      <div class="controls">
+        <b>W A S D / arrows</b><span>move the highlighted player</span>
+        <b>Shift</b><span>sprint (drains stamina)</span>
+        <b>J or left click</b><span>pass toward the mouse / best teammate</span>
+        <b>Hold K or right mouse</b><span>charge a shot, release to strike</span>
+        <b>L</b><span>through ball into space</span>
+        <b>Q</b><span>switch player &nbsp;·&nbsp; <b style="text-align:left">P</b> pause &nbsp;·&nbsp; <b style="text-align:left">R</b> restart</span>
+      </div>
+      <button class="primary" id="kickoff">Kick Off</button>
+    </div>
+
+    <div class="overlay" id="fulltime" hidden>
+      <h1 id="final-title">FULL TIME</h1>
+      <div id="final-score">HARBOR 0 – 0 EMBER</div>
+      <p id="final-note"></p>
+      <div class="row">
+        <button class="primary" id="rematch">Rematch</button>
+        <button id="to-menu">Main menu</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="paused" hidden>
+      <h2>Paused</h2>
+      <p>The crowd holds its breath…</p>
+      <div class="row">
+        <button class="primary" id="resume">Resume</button>
+        <button id="restart-paused">Restart match</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ticker">
+    <span id="ticker-label">LIVE</span>
+    <span id="commentary">Welcome to the Harbor League Final. The teams are out and the floodlights are on.</span>
+    <span id="hint">WASD move · J pass · hold K shoot · Shift sprint</span>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
